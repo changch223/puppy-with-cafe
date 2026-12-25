@@ -113,7 +113,7 @@ enum SavedListShare {
         if cafes.count > maxCount {
             blocks.append(String(localized: "ほか\(cafes.count - maxCount)店"))
         }
-        blocks.append(String(localized: "Puppy With Cafe で見つけました"))
+        blocks.append(String(localized: "Puppy With Cafe で見つけました") + "\n" + AppEnvironment.appStoreURL.absoluteString)
         return blocks.joined(separator: "\n\n")
     }
 }

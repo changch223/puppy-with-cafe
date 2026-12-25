@@ -11,7 +11,7 @@ enum MyDogSetupMode: String, Identifiable {
 }
 
 /// うちの子の設定シート（再設計 段階3）: 大きさ（1つ）と、お店での過ごし方（いくつでも）の2問。
-/// 名前などの個人情報は聞かない。保存は端末内のみ（憲章 原則III）。大きさを選ぶまでは保存できない（既定値で決めつけない）。
+/// 名前は任意。保存は端末内のみ（憲章 原則III）。大きさを選ぶまでは保存できない（既定値で決めつけない）。
 struct MyDogSetupSheet: View {
     let mode: MyDogSetupMode
     let initial: DogProfile?
@@ -23,6 +23,7 @@ struct MyDogSetupSheet: View {
 
     @State private var size: DogSize?
     @State private var styles: Set<DogStyle>
+    @State private var name: String
 
     init(
         mode: MyDogSetupMode,
@@ -38,6 +39,7 @@ struct MyDogSetupSheet: View {
         self.onDismiss = onDismiss
         _size = State(initialValue: initial?.size)
         _styles = State(initialValue: initial?.styles ?? [])
+        _name = State(initialValue: initial?.name ?? "")
     }
 
     var body: some View {
@@ -86,9 +88,26 @@ struct MyDogSetupSheet: View {
                     }
                 }
 
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("3. 名前は？（なくても大丈夫）")
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    TextField(String(localized: "名前"), text: $name)
+                        .textContentType(nil)
+                        .submitLabel(.done)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 52)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    Text("「\(DogProfile.normalizedName(name) ?? String(localized: "うちの子"))は店内OK」のように出ます（\(DogProfile.maxNameLength)文字まで）")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
                 VStack(spacing: 8) {
                     Button {
-                        if let size { onSave(DogProfile(size: size, styles: styles)) }
+                        if let size { onSave(DogProfile(size: size, styles: styles, name: name)) }
                     } label: {
                         Text(mode == .onboarding ? "はじめる" : "保存する")
                     }
@@ -114,6 +133,7 @@ struct MyDogSetupSheet: View {
             }
             .padding(20)
         }
+        .scrollDismissesKeyboard(.interactively)
         .presentationDragIndicator(.visible)
         .onAppear(perform: onAppear)
     }

@@ -22,6 +22,10 @@ struct SearchTabView: View {
     let onNeedMyDog: () -> Void
     /// 検索画面・「いつ行く？」シートが開いているか（開いている間は初回の2問を出さない。RootView が閉じてから出す）
     @Binding var isModalOpen: Bool
+    /// 外（ウィジェット・Siri など）から検索画面を開く要求。値は入れておく言葉
+    @Binding var searchRequest: String?
+    /// うちの子の写真（検索バーの犬のボタンに出す）
+    let dogPhoto: UIImage?
     /// 詳細へ進む（さがすタブの NavigationStack に積む）
     let onShowDetail: (Cafe) -> Void
 
@@ -32,6 +36,7 @@ struct SearchTabView: View {
     @State private var routeTarget: Cafe?
     @State private var sheetDetent: CafeSheetDetent = .peek
     @State private var showSearch = false
+    @State private var searchInitialQuery = ""
     /// 「いつ行く？」シート
     @State private var showPlanSheet = false
     /// 「絞り込み」シート
@@ -121,7 +126,24 @@ struct SearchTabView: View {
         .toolbar(.hidden, for: .navigationBar)
         .sensoryFeedback(.impact(weight: .light), trigger: searchHereCount)
         .onChange(of: showSearch || showPlanSheet || showFilterSheet || afterFilterSheet != nil) { _, isOpen in isModalOpen = isOpen }
-        .fullScreenCover(isPresented: $showSearch) {
+        // 外から行き先が届いたら、RootView が false にして開いている画面を閉じる
+        .onChange(of: isModalOpen) { _, isOpen in
+            guard !isOpen else { return }
+            showSearch = false
+            showPlanSheet = false
+            afterFilterSheet = nil
+            showFilterSheet = false
+        }
+        .task(id: searchRequest) {
+            guard let request = searchRequest else { return }
+            // 閉じる途中の画面があると開けないので、少し待つ
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            guard !Task.isCancelled else { return }
+            searchInitialQuery = request
+            showSearch = true
+            searchRequest = nil
+        }
+        .fullScreenCover(isPresented: $showSearch, onDismiss: { searchInitialQuery = "" }) {
             CafeSearchView(
                 allCafes: viewModel.allLoadedCafes,
                 recentSearchStore: recentSearchStore,
@@ -143,10 +165,16 @@ struct SearchTabView: View {
                     selectedMapItem = nil
                     viewModel.applyScene(scene)
                 },
+                onSelectSentence: { sentence in
+                    showSearch = false
+                    selectedMapItem = nil
+                    viewModel.applySentence(sentence)
+                },
                 onSelectCafe: { cafe in
                     showSearch = false
                     openCafeFromSearch(cafe)
                 },
+                initialQuery: searchInitialQuery,
                 onCancel: { showSearch = false }
             )
         }
@@ -286,6 +314,7 @@ struct SearchTabView: View {
         VStack(spacing: 8) {
             HomeSearchBar(
                 dog: viewModel.dogProfile,
+                dogPhoto: dogPhoto,
                 originLabel: viewModel.origin.aroundLabel,
                 onTapSearch: { showSearch = true },
                 // ✕: 現在地に戻る（検索地点を変えるときと同じ扱い）

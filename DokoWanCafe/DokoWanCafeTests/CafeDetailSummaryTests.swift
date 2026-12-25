@@ -412,16 +412,17 @@ final class CafeDetailSummaryTests: XCTestCase {
             東京都渋谷区1-2-3
             https://www.google.com/maps/search/?api=1&query=35.6595,139.7005
             Puppy With Cafe で見つけました
+            https://apps.apple.com/jp/app/id6834169250
             """
         )
     }
 
     func test_共有文は住所がなければ省く() {
         let message = CafeDetailShare.message(for: makeCafe(address: nil))
-        XCTAssertEqual(message.split(separator: "\n").count, 3)
+        XCTAssertEqual(message.split(separator: "\n").count, 4)
         XCTAssertFalse(message.contains("東京都"))
         let blank = CafeDetailShare.message(for: makeCafe(address: "  "))
-        XCTAssertEqual(blank.split(separator: "\n").count, 3)
+        XCTAssertEqual(blank.split(separator: "\n").count, 4)
     }
 
     func test_地図URLは座標で作る() {

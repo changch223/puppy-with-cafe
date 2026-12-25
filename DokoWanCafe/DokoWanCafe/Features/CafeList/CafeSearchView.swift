@@ -22,7 +22,11 @@ struct CafeSearchView: View {
     let onApplyConditions: ([SearchCondition]) -> Void
     /// 「場面から探す」のボタンを押した（それまでの条件を場面の条件に置き換えて画面を閉じる。起点は変えない）
     let onSelectScene: (SearchScene) -> Void
+    /// 「ひとことで探す」（それまでの条件を読み取った条件に置き換えて画面を閉じる。場所が読み取れたら起点も変える）
+    let onSelectSentence: (SentenceQuery) -> Void
     let onSelectCafe: (Cafe) -> Void
+    /// 開いたときに入れておく言葉（ウィジェット・Siri などから）
+    var initialQuery = ""
     let onCancel: () -> Void
 
     @State private var query = ""
@@ -34,6 +38,9 @@ struct CafeSearchView: View {
     @State private var shopNames: Set<String> = []
     /// 実行中の場所検索。キャンセルや画面を閉じたときに取り消し、検索地点・最近の検索を変えない。
     @State private var placeSearchTask: Task<Void, Never>?
+    /// 内蔵AIが読み取った結果（`query` がその文のままのときだけ使う）
+    @State private var aiReading: (text: String, result: SentenceQuery?)?
+    @State private var isReadingWithAI = false
     @FocusState private var isFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.dogProfile) private var dog
@@ -66,6 +73,22 @@ struct CafeSearchView: View {
         SearchSuggestion.combo(for: query, areas: areaIndex, hasMyDog: hasMyDog)
     }
 
+    /// 今の入力から読み取った「ひとこと」
+    private var parsedSentence: SentenceQuery {
+        SentenceQuery.parse(query, areas: areaIndex, dog: dog, now: Date())
+    }
+
+    /// 「ひとことで探す」の行に出すもの。店名に当たる入力では出さない（店を探しているので）
+    private func sentenceMatch(hasShops: Bool) -> SentenceQuery? {
+        guard !hasShops else { return nil }
+        let parsed = parsedSentence
+        return parsed.isUseful ? parsed : nil
+    }
+
+    private var hasShopMatches: Bool {
+        !SearchSuggestion.shops(matching: query, in: allCafes, wantToGoIDs: [], origin: nil, limit: 1).isEmpty
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             searchField
@@ -83,6 +106,7 @@ struct CafeSearchView: View {
         .background(Color(.systemBackground))
         .onAppear {
             isFocused = true
+            if query.isEmpty { query = initialQuery }
             rebuildIndex()
             // 閉店・削除で見えなくなった「見たお店」は、上限の枠をふさがないよう消す。
             // データをまだ読み込めていない（空の）ときは、全部消してしまわないよう何もしない
@@ -125,7 +149,7 @@ struct CafeSearchView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField(String(localized: "店名・駅・エリア・テラスなど"), text: $query)
+            TextField(String(localized: "店名・駅・「土曜14時 渋谷 テラス」"), text: $query)
                 .focused($isFocused)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -307,14 +331,36 @@ struct CafeSearchView: View {
 
     @ViewBuilder
     private var typingSections: some View {
-        let combo = comboMatch
+        let matchedCombo = comboMatch
         let conditions = conditionMatches
         let areas = areaMatches
         let shops = SearchSuggestion.shops(
             matching: query, in: allCafes, wantToGoIDs: wantToGoIDs, origin: originCoordinate
         )
 
-        // (a) 条件
+        let sentence = sentenceMatch(hasShops: !shops.isEmpty)
+        let outsideName = shops.isEmpty && areas.isEmpty ? parsedSentence.outsideTokyoName : nil
+
+        // ひとことで探す
+        if let sentence {
+            Section {
+                sentenceRow(sentence, isAI: false)
+            } header: {
+                Text("ひとことで探す")
+            }
+        } else if let outsideName {
+            Section {
+                NoticeRow(
+                    title: String(localized: "「\(outsideName)」のお店はまだ載っていません"),
+                    detail: String(localized: "今は東京都内のお店だけです。都内の場所で試してください")
+                )
+            }
+        } else {
+            aiSection(hasShops: !shops.isEmpty)
+        }
+
+        // (a) 条件（ひとことの行と同じ内容になる組み合わせは重ねて出さない）
+        let combo = sentence == nil ? matchedCombo : nil
         if combo != nil || !conditions.isEmpty {
             Section {
                 if let combo {
@@ -372,7 +418,7 @@ struct CafeSearchView: View {
         }
 
         // 見つからないとき: どれにも当たらなければ、先頭に案内を出す（押せない行。下の「ほかの場所」へ進める）
-        if SearchSuggestion.hasNoMatch(query: query, hasCombo: combo != nil, conditions: conditions, areas: areas, shops: shops) {
+        if sentence == nil, outsideName == nil, SearchSuggestion.hasNoMatch(query: query, hasCombo: combo != nil, conditions: conditions, areas: areas, shops: shops) {
             Section {
                 NoShopNoticeRow(query: trimmedQuery)
             }
@@ -411,6 +457,75 @@ struct CafeSearchView: View {
         .buttonStyle(.plain)
     }
 
+    // MARK: - ひとことで探す
+
+    private func sentenceRow(_ sentence: SentenceQuery, isAI: Bool) -> some View {
+        let title = sentence.labels.joined(separator: " · ")
+        var notes: [String] = []
+        if isAI { notes.append(String(localized: "AIが読み取った条件です。違うときは言葉を変えてください")) }
+        if sentence.area == nil {
+            notes.append(String(localized: "場所は読み取れなかったので、\(origin.displayName)の周りで探します"))
+        }
+        if let size = sentence.unusedDogSize {
+            notes.append(String(localized: "「\(size.displayName)」は、うちの子に設定すると絞り込めます"))
+        }
+        let subtitle = notes.isEmpty ? String(localized: "この条件で地図に出します") : notes.joined(separator: "\n")
+        return SuggestionRow(
+            systemImage: isAI ? "sparkles" : "text.magnifyingglass",
+            title: title, subtitle: subtitle,
+            spokenText: String(localized: "\(title)で探す。\(subtitle)")
+        ) {
+            selectSentence(sentence)
+        }
+    }
+
+    /// 辞書で読み取れなかった文だけ、対応する iPhone では内蔵AIで読み取れる（押したときだけ動く。端末の外へは送らない）
+    @ViewBuilder
+    private func aiSection(hasShops: Bool) -> some View {
+        if !hasShops, trimmedQuery.count >= 6, areaMatches.isEmpty, conditionMatches.isEmpty, SentenceInterpreter.isAvailable {
+            Section {
+                if let aiReading, aiReading.text == trimmedQuery {
+                    if let result = aiReading.result {
+                        sentenceRow(result, isAI: true)
+                    } else {
+                        NoticeRow(
+                            title: String(localized: "条件を読み取れませんでした"),
+                            detail: String(localized: "場所・曜日・時間・席のどれかを書いてください")
+                        )
+                    }
+                } else {
+                    SuggestionRow(
+                        systemImage: "sparkles",
+                        title: isReadingWithAI ? String(localized: "読み取っています…") : String(localized: "この文をAIで読み取る"),
+                        subtitle: String(localized: "iPhone の中のAIが条件に直します。文は外へ送られません"),
+                        spokenText: String(localized: "この文をAIで読み取る。文は外へ送られません")
+                    ) {
+                        readWithAI()
+                    }
+                    .disabled(isReadingWithAI)
+                }
+            } header: {
+                Text("ひとことで探す")
+            }
+        }
+    }
+
+    private func readWithAI() {
+        let text = trimmedQuery
+        isReadingWithAI = true
+        Task {
+            let rewritten = await SentenceInterpreter.rewrite(text, areaNames: areaIndex.map(\.name))
+            isReadingWithAI = false
+            let result = rewritten.map { SentenceQuery.parse($0, areas: areaIndex, dog: dog, now: Date()) }
+            aiReading = (text, result.flatMap { $0.clueCount > 0 ? $0 : nil })
+        }
+    }
+
+    private func selectSentence(_ sentence: SentenceQuery) {
+        onSelectSentence(sentence)
+        if let area = sentence.area { select(area) }
+    }
+
     // MARK: - 選ぶ
 
     /// 検索画面からお店を開く。最近に「見たお店」として残してから、カード（または詳細）を開く
@@ -432,7 +547,9 @@ struct CafeSearchView: View {
     /// キーボードの「検索」: 組み合わせ → エリアの候補の先頭 → 条件だけが当たるなら条件をオン → 無ければ地図で探す
     /// （「テラス」で検索を押して、どこかの「〇〇テラス」へ起点が飛ばないように）
     private func submit() {
-        if let combo = comboMatch {
+        if let sentence = sentenceMatch(hasShops: hasShopMatches) {
+            selectSentence(sentence)
+        } else if let combo = comboMatch {
             selectCombo(combo)
         } else if let area = areaMatches.first {
             select(area)
@@ -514,6 +631,28 @@ private struct CafeSearchRow: View {
         var parts = [cafe.name] + spokenParts
         parts.append(CafePresentation.answerLine(for: cafe, dog: dog).spoken)
         return parts.joined(separator: "、")
+    }
+}
+
+/// 押せない案内の行（2.0）
+private struct NoticeRow: View {
+    let title: String
+    let detail: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "info.circle")
+                .foregroundStyle(.secondary)
+                .frame(width: 28, height: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.bold())
+                Text(detail).font(.caption).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 

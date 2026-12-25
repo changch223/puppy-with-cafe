@@ -1,4 +1,6 @@
+import StoreKit
 import SwiftUI
+import WidgetKit
 
 /// 下のタブ（再設計 段階1a）
 enum AppTab: Hashable {
@@ -20,6 +22,16 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var savedStore: SavedPlacesStore
     @ObservedObject private var dogStore: DogProfileStore
+    @ObservedObject private var photoStore: DogPhotoStore
+    @ObservedObject private var changesStore: SavedChangesStore
+    /// 外（ウィジェット・Spotlight・Siri・Web）から届いた行き先
+    @ObservedObject private var router = AppRouter.shared
+    @State private var searchRequest: String?
+    /// 届いた店がデータに無かった（閉店・掲載終了）
+    @State private var showMissingCafe = false
+    @Environment(\.requestReview) private var requestReview
+    /// 前に App Store の評価をお願いした日時（0 はまだ）
+    @AppStorage("review.lastAsked") private var reviewLastAsked: Double = 0
     @State private var tab: AppTab = .search
     @State private var searchPath = NavigationPath()
     @State private var savedPath = NavigationPath()
@@ -55,6 +67,8 @@ struct RootView: View {
         )
         _savedStore = ObservedObject(wrappedValue: dependencies.savedStore)
         _dogStore = ObservedObject(wrappedValue: dependencies.dogProfileStore)
+        _photoStore = ObservedObject(wrappedValue: dependencies.dogPhotoStore)
+        _changesStore = ObservedObject(wrappedValue: dependencies.savedChangesStore)
     }
 
     var body: some View {
@@ -69,6 +83,8 @@ struct RootView: View {
                     onOpenMyDog: { tab = .myDog },
                     onNeedMyDog: { presentDogSetup(.onboarding, turnOnAfterSave: true) },
                     isModalOpen: $isSearchModalOpen,
+                    searchRequest: $searchRequest,
+                    dogPhoto: photoStore.image,
                     onShowDetail: { searchPath.append($0) }
                 )
                 .navigationDestination(for: Cafe.self) { cafe in
@@ -82,6 +98,8 @@ struct RootView: View {
                 SavedView(
                     viewModel: searchViewModel,
                     savedStore: savedStore,
+                    visitStore: dependencies.visitRecordStore,
+                    changesStore: changesStore,
                     onGoSearch: { tab = .search }
                 )
                 .navigationDestination(for: Cafe.self) { cafe in
@@ -89,11 +107,13 @@ struct RootView: View {
                 }
             }
             .tabItem { Label(String(localized: "保存"), systemImage: "pawprint") }
+            .badge(changesStore.changes.count)
             .tag(AppTab.saved)
 
             NavigationStack {
                 MyDogView(
                     dog: dogStore.profile,
+                    photoStore: photoStore,
                     onEditDog: { presentDogSetup(dogStore.profile == nil ? .onboarding : .edit) },
                     dataGeneratedAt: dependencies.dataGeneratedAt,
                     isSampleMode: dependencies.isSampleMode,
@@ -158,6 +178,23 @@ struct RootView: View {
             }
             if onboardingPending && attempts >= OnboardingGate.maxRetries { onboardingPending = false }
         }
+        .task { await dependencies.ads.startIfAllowed() }
+        // 全データが変わったとき: 保存した店の変化・ウィジェット・Spotlight の索引を合わせ、待っていた行き先を開く
+        .onChange(of: searchViewModel.allLoadedCafes) { _, cafes in
+            syncSaved()
+            openPendingRoute()
+            Task.detached(priority: .utility) { await SpotlightIndexer.reindex(cafes) }
+        }
+        .onChange(of: savedStore.places) { old, new in
+            syncSaved()
+            askForReviewIfNeeded(before: old.visited.count, after: new.visited.count)
+        }
+        .onChange(of: router.pending, initial: true) { _, _ in openPendingRoute() }
+        .alert(String(localized: "このお店は今は載っていません"), isPresented: $showMissingCafe) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("閉店したか、掲載を終えた可能性があります。")
+        }
         .task {
             // ローカルのデータで即表示 → 裏でリモート更新（stale-while-revalidate）
             await searchViewModel.refreshThenRevalidate()
@@ -206,6 +243,71 @@ struct RootView: View {
                     dogSetupMode = nil
                     onboardingPending = true
                 }
+            }
+        }
+    }
+
+    /// 保存したお店の変化とウィジェットの中身を、今のデータに合わせる
+    private func syncSaved() {
+        let all = dependencies.staticRepository.allCafesIncludingClosed()
+        guard !all.isEmpty else { return }
+        let places = savedStore.places
+        changesStore.update(savedIDs: places.wantToGoIDs.union(places.visitedIDs), cafes: all)
+
+        let byID = Dictionary(all.filter { !$0.isClosed }.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let items = SavedPlaces.newestFirst(places.wantToGo).compactMap { byID[$0.id] }.prefix(WidgetSnapshot.maxItems).map {
+            WidgetSnapshot.Item(id: $0.id, name: $0.name, area: $0.subArea, hours: $0.hours)
+        }
+        if WidgetSnapshot(items: Array(items)).save() { WidgetCenter.shared.reloadAllTimelines() }
+    }
+
+    /// 「行った」を記録した直後に、App Store の評価をお願いする（判定は `ReviewPrompt`。入れた・断られたでは分けない）
+    private func askForReviewIfNeeded(before: Int, after: Int) {
+        let lastAsked = reviewLastAsked > 0 ? Date(timeIntervalSince1970: reviewLastAsked) : nil
+        guard ReviewPrompt.shouldAsk(visitedBefore: before, visitedAfter: after, lastAsked: lastAsked, now: Date()) else { return }
+        reviewLastAsked = Date().timeIntervalSince1970
+        Task {
+            // 保存ボタンの表示が変わるのを見てから
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            requestReview()
+        }
+    }
+
+    /// 外から届いた行き先を開く。店のデータが要る行き先は、読み込めるまで待つ
+    private func openPendingRoute() {
+        guard let route = router.pending else { return }
+        let cafes = searchViewModel.allLoadedCafes
+        if route != .saved, cafes.isEmpty { return }
+        router.pending = nil
+        // 開いている検索画面・シートを閉じてから移る
+        isSearchModalOpen = false
+        dogSetupMode = nil
+        switch route {
+        case .saved:
+            savedPath = NavigationPath()
+            tab = .saved
+        case .cafe(let id):
+            tab = .search
+            searchPath = NavigationPath()
+            if let cafe = cafes.first(where: { $0.id == id }) {
+                searchPath.append(cafe)
+            } else {
+                showMissingCafe = true
+            }
+        case .search(let text):
+            tab = .search
+            searchPath = NavigationPath()
+            selectedMapItem = nil
+            let areas = SearchSuggestion.buildIndex(cafes: cafes, presets: ManualArea.tokyoPresets)
+            let query = SentenceQuery.parse(text, areas: areas, dog: dogStore.profile, now: Date())
+            guard query.outsideTokyoName == nil, query.clueCount > 0 else {
+                searchRequest = text
+                return
+            }
+            searchViewModel.applySentence(query)
+            if let area = query.area {
+                searchViewModel.origin = .searched(name: area.name, latitude: area.latitude, longitude: area.longitude)
+                Task { await searchViewModel.refresh() }
             }
         }
     }

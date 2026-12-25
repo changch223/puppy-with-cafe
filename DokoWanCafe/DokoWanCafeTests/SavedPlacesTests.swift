@@ -164,7 +164,7 @@ final class SavedPlacesTests: XCTestCase {
             "行きたいお店リスト（2店）",
             "カフェA\n代官山\nhttps://www.google.com/maps/search/?api=1&query=35.65,139.7",
             "カフェB\nhttps://www.google.com/maps/search/?api=1&query=35.1,139.2",
-            "Puppy With Cafe で見つけました",
+            "Puppy With Cafe で見つけました\nhttps://apps.apple.com/jp/app/id6834169250",
         ].joined(separator: "\n\n")
         XCTAssertEqual(message, expected)
     }

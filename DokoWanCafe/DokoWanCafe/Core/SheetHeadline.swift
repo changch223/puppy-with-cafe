@@ -43,7 +43,7 @@ enum SheetHeadline {
         if let myDog {
             // 「うちの子（小型犬）が入れるお店」。ほかの条件はその前後に添える
             let dogName = myDog.size.displayName
-            let canEnter = String(localized: "うちの子（\(dogName)）が入れる")
+            let canEnter = String(localized: "\(myDog.callName)（\(dogName)）が入れる")
             switch (openNowOnly, labels.isEmpty) {
             case (false, true):
                 body = String(localized: "\(canEnter)お店")

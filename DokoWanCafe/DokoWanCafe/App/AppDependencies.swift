@@ -14,6 +14,14 @@ final class AppDependencies: ObservableObject {
     let savedStore: SavedPlacesStore
     /// うちの子の設定（大きさ・過ごし方・端末ローカル）。
     let dogProfileStore: DogProfileStore
+    /// うちの子の写真（端末内のファイル）
+    let dogPhotoStore: DogPhotoStore
+    /// 自分の記録（入れた／断られた・メモ。端末ローカル）
+    let visitRecordStore: VisitRecordStore
+    /// 保存したお店の変化のお知らせ（端末内の比較）
+    let savedChangesStore: SavedChangesStore
+    /// 広告（出してよいときだけ起動する）
+    let ads: AdsManager
 
     /// 架空のサンプルデータで動作中か（データファイルの is_sample_data。誤認防止バナー表示）
     var isSampleMode: Bool { staticRepository.isSampleData }
@@ -29,5 +37,9 @@ final class AppDependencies: ObservableObject {
         self.cacheStore = CacheStore()
         self.savedStore = SavedPlacesStore()
         self.dogProfileStore = DogProfileStore()
+        self.dogPhotoStore = DogPhotoStore()
+        self.visitRecordStore = VisitRecordStore()
+        self.savedChangesStore = SavedChangesStore()
+        self.ads = AdsManager()
     }
 }

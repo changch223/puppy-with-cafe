@@ -14,6 +14,8 @@ private enum SavedList: Hashable {
 struct SavedView: View {
     @ObservedObject var viewModel: CafeListViewModel
     @ObservedObject var savedStore: SavedPlacesStore
+    @ObservedObject var visitStore: VisitRecordStore
+    @ObservedObject var changesStore: SavedChangesStore
     /// 空のときの「さがすタブへ」
     let onGoSearch: () -> Void
 
@@ -33,9 +35,15 @@ struct SavedView: View {
 
             let items = list == .wantToGo ? wantToGo : visited
             if items.isEmpty {
+                if !changesStore.changes.isEmpty {
+                    List { changesSection }
+                        .listStyle(.plain)
+                        .frame(maxHeight: 240)
+                }
                 emptyStateView
             } else {
                 List {
+                    changesSection
                     ForEach(items) { item in
                         NavigationLink(value: item.cafe) {
                             CafeRowView(
@@ -59,6 +67,8 @@ struct SavedView: View {
                 .listStyle(.plain)
                 .accessibilityLabel(Text(list == .wantToGo ? "行きたいお店の一覧（追加が新しい順）" : "行ったお店の一覧（行った日が新しい順）"))
             }
+            AdBannerSection()
+                .padding(.horizontal, 16)
         }
         .navigationTitle(String(localized: "保存"))
         .navigationBarTitleDisplayMode(.inline)
@@ -77,7 +87,45 @@ struct SavedView: View {
     /// 行った店には「10/25 に行った」を添える
     private func caption(for cafe: Cafe) -> String? {
         guard list == .visited, let date = savedStore.visitedDate(of: cafe.id) else { return nil }
-        return String(localized: "\(TargetTime.monthDayText(date)) に行った")
+        let visited = String(localized: "\(TargetTime.monthDayText(date)) に行った")
+        guard let outcome = visitStore.record(for: cafe.id).outcome else { return visited }
+        return String(localized: "\(visited)・\(outcome.label)")
+    }
+
+    /// 保存したお店の変化のお知らせ
+    @ViewBuilder
+    private var changesSection: some View {
+        if !changesStore.changes.isEmpty {
+            Section {
+                ForEach(changesStore.changes) { change in
+                    if change.canOpen, let cafe = viewModel.allLoadedCafes.first(where: { $0.id == change.id }) {
+                        NavigationLink(value: cafe) { changeRow(change) }
+                    } else {
+                        changeRow(change)
+                    }
+                }
+                Button(String(localized: "確認しました")) { changesStore.acknowledge() }
+                    .font(.subheadline.bold())
+                    .foregroundStyle(Color.brand)
+                    .frame(minHeight: 44)
+            } header: {
+                Text("保存したお店の変化")
+            }
+        }
+    }
+
+    private func changeRow(_ change: SavedCafeChange) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: change.canOpen ? "arrow.triangle.2.circlepath" : "exclamationmark.triangle")
+                .foregroundStyle(change.canOpen ? Color.brand : Color.cautionText)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(change.name).font(.subheadline.bold())
+                Text(change.text).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .frame(minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     /// 0件の文言（リストごと）

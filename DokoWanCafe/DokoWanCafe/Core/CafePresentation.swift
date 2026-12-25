@@ -76,13 +76,13 @@ enum CafePresentation {
             switch fit.overall {
             case .fits:
                 let isIndoor = fit.indoor == .fits
-                let base = isIndoor ? String(localized: "うちの子は店内OK") : String(localized: "うちの子はテラスならOK")
+                let base = isIndoor ? String(localized: "\(dog.callName)は店内OK") : String(localized: "\(dog.callName)はテラスならOK")
                 let main = conditional ? String(localized: "\(base)（条件あり）") : base
                 // うちの子が使うと明記された過ごし方
                 let style = isIndoor ? fit.matchedStyles.first : nil
                 return AnswerLine(main: main, supplement: style?.displayName, tone: isIndoor ? .indoor : .terrace)
             case .doesNotFit:
-                return AnswerLine(main: fit.rowNote ?? String(localized: "うちの子は不可"), supplement: nil, tone: .notAllowed)
+                return AnswerLine(main: fit.rowNote ?? String(localized: "\(dog.callName)は不可"), supplement: nil, tone: .notAllowed)
             case .unknown:
                 // 判定できない店は、席の種類だけを補足で伝える（推測で入れるとは言わない）
                 let seat: String?
@@ -100,7 +100,7 @@ enum CafePresentation {
                     supplement = fit.notAllowedSeatsText ?? seat
                 }
                 return AnswerLine(
-                    main: String(localized: "うちの子は分かりません"), supplement: supplement,
+                    main: String(localized: "\(dog.callName)は分かりません"), supplement: supplement,
                     tone: category == .unverified ? .unverified : .attention
                 )
             }

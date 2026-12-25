@@ -321,6 +321,23 @@ final class CafeListViewModel: ObservableObject {
         if conditions.openNowOnly { applyTargetTime(conditions.targetTime) }
     }
 
+    /// 「ひとことで探す」で読み取った条件を入れる。場面と同じく、それまでの絞り込みは置き換える。
+    /// 検索の場所は呼び出し側が変える（`SentenceQuery.area`）。
+    func applySentence(_ query: SentenceQuery) {
+        resetFilters()
+        var amenities = AmenityFilter()
+        var openNow = false
+        var myDog = false
+        SearchCondition.apply(query.conditions, amenities: &amenities, openNowOnly: &openNow, myDogOnly: &myDog)
+        amenityFilter = amenities
+        myDogOnly = myDog && dogProfile != nil
+        if let targetTime = query.targetTime {
+            applyTargetTime(targetTime)
+        } else {
+            openNowOnly = openNow
+        }
+    }
+
     /// 営業中・「いつ行く？」・犬向け条件・未確認の絞り込みを初期状態に戻す（「クリア」チップ・空状態の「条件をクリア」から使用）
     func resetFilters() {
         amenityFilter = AmenityFilter()

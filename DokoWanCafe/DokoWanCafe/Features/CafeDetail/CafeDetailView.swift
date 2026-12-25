@@ -20,6 +20,7 @@ struct CafeDetailView: View {
     @State private var instagramEmbedHeight: CGFloat = OGPPhotoCardView.cardHeight
     // 保存（行きたい／行った・端末ローカル）。地図・一覧・保存タブと同一インスタンスを共有する。
     @ObservedObject private var savedStore: SavedPlacesStore
+    @ObservedObject private var visitStore: VisitRecordStore
     // 写真の帯の取得状況。OGP 画像を帯に出した店では「写真・雰囲気」で同じ画像を繰り返さない。
     @State private var heroPhoto: HeroPhoto
     // 店名が画面上から隠れたらナビゲーションバーに店名を出す
@@ -48,6 +49,7 @@ struct CafeDetailView: View {
                 ? .pending : .none
         )
         _savedStore = ObservedObject(wrappedValue: dependencies.savedStore)
+        _visitStore = ObservedObject(wrappedValue: dependencies.visitRecordStore)
     }
 
     private var cafe: Cafe { viewModel.cafe }
@@ -79,6 +81,10 @@ struct CafeDetailView: View {
                         onTapEvidence: { showEvidence = true }
                     )
 
+                    if savedStore.status(of: cafe.id) == .visited || !visitStore.record(for: cafe.id).isEmpty {
+                        CafeDetailVisitCard(cafe: cafe, store: visitStore)
+                    }
+
                     CafeDetailHighlightTiles(highlights: CafeDetailHighlights.all(cafe: cafe, at: targetTime ?? now, isTargetTime: targetTime != nil))
 
                     CafeDetailUnknownsLine(items: CafeDetailUnknowns.make(cafe: cafe))
@@ -107,11 +113,15 @@ struct CafeDetailView: View {
                     if AppEnvironment.isReportFormConfigured() {
                         reportCard
                     }
+
+                    // 広告はいちばん下。答えのカードや操作ボタンのそばには置かない
+                    AdBannerSection()
                 }
                 .padding(16)
             }
         }
         .coordinateSpace(name: Self.scrollSpace)
+        .scrollDismissesKeyboard(.interactively)
         // 店名をナビゲーションバーに出すとき（本文がバーの下をスクロールしているとき）は、バーの背景（ぼかし）も見せる。
         // 背景がないと本文と店名が重なって読めない。標準の toolbarBackground は iOS 26 の透明なバーでは効かないため、
         // バーの高さぶんの帯を自前で重ねる。写真の帯が見えている間は透明のまま。

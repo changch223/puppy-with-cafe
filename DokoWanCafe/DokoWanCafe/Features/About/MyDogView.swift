@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// SafariView(sheet) 提示用の識別可能なURLラッパー
@@ -12,6 +13,7 @@ private struct AboutSafariItem: Identifiable {
 struct MyDogView: View {
     /// うちの子の設定（未設定は nil）
     let dog: DogProfile?
+    @ObservedObject var photoStore: DogPhotoStore
     /// 設定シートを開く（未設定なら設定、設定済みなら変更）
     let onEditDog: () -> Void
     /// データ（cafes.json）の生成日時（FR-032: 鮮度の提示）。分からなければ nil。
@@ -21,6 +23,8 @@ struct MyDogView: View {
     let onReload: () -> Void
 
     @State private var safariItem: AboutSafariItem?
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var showPhotoError = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -35,6 +39,41 @@ struct MyDogView: View {
         .sheet(item: $safariItem) { item in
             SafariView(url: item.url)
         }
+        .onChange(of: pickedPhoto) { _, item in
+            guard let item else { return }
+            pickedPhoto = nil
+            Task {
+                let data = try? await item.loadTransferable(type: Data.self)
+                if data.map({ photoStore.save($0) }) != true { showPhotoError = true }
+            }
+        }
+        .alert(String(localized: "この写真は読み込めませんでした"), isPresented: $showPhotoError) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    /// 写真と名前。写真は端末の中だけに小さくして保存する
+    private func avatarRow(_ dog: DogProfile) -> some View {
+        HStack(spacing: 16) {
+            DogAvatarView(image: photoStore.image, size: 72)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(dog.callName)
+                    .font(.title3.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                PhotosPicker(selection: $pickedPhoto, matching: .images) {
+                    Text(photoStore.image == nil ? "写真を選ぶ" : "写真を変える")
+                        .font(.subheadline)
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.borderless)
+                if photoStore.image != nil {
+                    Button(String(localized: "写真を消す"), role: .destructive) { photoStore.remove() }
+                        .font(.subheadline)
+                        .buttonStyle(.borderless)
+                        .frame(minHeight: 44)
+                }
+            }
+        }
     }
 
     // MARK: - うちの子
@@ -42,6 +81,7 @@ struct MyDogView: View {
     private var dogSection: some View {
         Section {
             if let dog {
+                avatarRow(dog)
                 // 大きな文字では「項目名」と「値」を縦に積み、値が細い列で1文字ずつ折れないようにする
                 let rowLayout = dynamicTypeSize.isAccessibilitySize
                     ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
@@ -65,7 +105,7 @@ struct MyDogView: View {
                     Label(String(localized: "変更する"), systemImage: "pencil")
                         .frame(minHeight: 44)
                 }
-                .accessibilityHint(Text("大きさと過ごし方を変えます"))
+                .accessibilityHint(Text("大きさ・過ごし方・名前を変えます"))
             } else {
                 Text("うちの子を設定すると、入れるお店がひと目で分かります")
                     .font(.subheadline)
@@ -78,7 +118,7 @@ struct MyDogView: View {
         } header: {
             Text("うちの子")
         } footer: {
-            Text("設定はこの端末の中だけに保存され、外へは送られません。「入れる」と表示するのは、お店の情報に明記があるときだけです。")
+            Text("設定・名前・写真はこの端末の中だけに保存され、外へは送られません。「入れる」と表示するのは、お店の情報に明記があるときだけです。")
         }
     }
 

@@ -155,6 +155,11 @@ final class StaticCafeRepository: CafeRepository, @unchecked Sendable {
         return snapshot.map(\.cafe).filter { !$0.isClosed }
     }
 
+    /// 閉店を含む全カフェ。保存したお店が閉店したことを知らせるための比較にだけ使う（一覧・地図には出さない）。
+    func allCafesIncludingClosed() -> [Cafe] {
+        lock.withLock { details }.map(\.cafe)
+    }
+
     // MARK: - Remote refresh（FR-032: 静的URLから最新データを取得）
 
     /// 静的URLから最新データを取得して差し替える。データが変わったときだけ true を返す。
