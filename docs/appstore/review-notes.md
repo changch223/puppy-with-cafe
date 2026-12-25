@@ -10,10 +10,10 @@ Thank you for reviewing Puppy With Cafe (version 2.0).
 
 [What is new in 2.0]
 - One-sentence search: tap the search bar and type e.g. "土曜の14時、渋谷でテラス" (Saturday 14:00, Shibuya, terrace). It is read by an on-device dictionary; on iOS 26 with Apple Intelligence a button can use Apple's on-device model. The text is not sent to any AI service, and the AI only fills search filters; it never writes cafe information.
-- Optional dog name and photo (one picked photo via the system picker; stored on device).
-- Visit notes on the cafe detail ("入れた" got in / "断られた" refused, memo), stored on device. "Report by mail" only opens a mail draft.
+- Optional dog name and photo (system picker; on device).
+- Visit notes on the cafe detail ("入れた" got in / "断られた" refused, memo), on device. "Report by mail" only opens a draft.
 - Notices when a saved cafe closes or its information changes; Home Screen widget; Siri/Shortcuts; Spotlight.
-- Ads: Google AdMob banners, labelled "広告", at the bottom of the cafe detail and in the "保存" tab. Non-personalized requests only; no ATT prompt because we do not track and the IDFA is not used; the SDK's location collection is turned off. Privacy policy and App Privacy are updated.
+- Ads: Google AdMob banners, labelled "広告", at the bottom of the cafe detail and in the "保存" tab. Non-personalized requests only; no ATT prompt because we do not track and the IDFA is not used; the SDK's location collection is turned off.
 
 [Purpose and audience]
 Puppy With Cafe helps dog owners in Tokyo, Japan find cafes they can visit with their dog. Whether a cafe accepts dogs is scattered and often unclear. The app shows about 800 Tokyo cafes on a map and states, for each one, whether dogs are allowed inside or on the terrace, with the source type and the date it was verified. Unconfirmed items are shown as "未確認" (unconfirmed), never guessed. The UI is in Japanese.

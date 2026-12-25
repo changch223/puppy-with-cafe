@@ -54,19 +54,20 @@ struct MyDogView: View {
 
     /// 写真と名前。写真は端末の中だけに小さくして保存する
     private func avatarRow(_ dog: DogProfile) -> some View {
-        HStack(spacing: 16) {
+        let hasPhoto = photoStore.image != nil
+        return HStack(spacing: 16) {
             DogAvatarView(image: photoStore.image, size: 72)
             VStack(alignment: .leading, spacing: 0) {
                 Text(dog.callName)
                     .font(.title3.bold())
                     .fixedSize(horizontal: false, vertical: true)
                 PhotosPicker(selection: $pickedPhoto, matching: .images) {
-                    Text(photoStore.image == nil ? "写真を選ぶ" : "写真を変える")
+                    Text(hasPhoto ? "写真を変える" : "写真を選ぶ")
                         .font(.subheadline)
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.borderless)
-                if photoStore.image != nil {
+                if hasPhoto {
                     Button(String(localized: "写真を消す"), role: .destructive) { photoStore.remove() }
                         .font(.subheadline)
                         .buttonStyle(.borderless)
