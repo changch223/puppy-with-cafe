@@ -62,7 +62,8 @@ def size_notes(cafe):
     amenities = cafe.get("dog_amenities") or {}
     notes = [cafe["dog_size_limit"]] if cafe.get("dog_size_limit") else []
     for key, seat_name in (("size_max_indoor", "店内"), ("size_max_terrace", "テラス")):
-        if amenities.get(key) in SIZES:
+        # 店の記載に同じことが書いてあれば繰り返さない
+        if amenities.get(key) in SIZES and SIZES[amenities[key]] not in "／".join(notes):
             notes.append(f"{seat_name}は{SIZES[amenities[key]]}")
     if amenities.get("large_dogs") is False:
         notes.append("大型犬は不可")
@@ -99,7 +100,7 @@ def shop(cafe):
     if cafe.get("dog_policy_condition"):
         lines.append(f'<p>{e(cafe["dog_policy_condition"])}</p>')
     if size_notes(cafe):
-        lines.append(f'<p>犬の大きさ: {e("／".join(size_notes(cafe)))}</p>')
+        lines.append(f'<p>犬の条件: {e("／".join(size_notes(cafe)))}</p>')
     if cafe.get("address"):
         lines.append(f'<p class="sub">{e(cafe["address"])}</p>')
     if cafe.get("hours_text"):

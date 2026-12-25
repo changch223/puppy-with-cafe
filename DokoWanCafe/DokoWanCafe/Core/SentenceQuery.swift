@@ -252,7 +252,11 @@ struct SentenceQuery: Equatable {
         // 日だけのときは「いつ行く？」の初期値と同じ昼12時。24時以降（夜12時・深夜1時）は翌日の0時から数える
         guard let start = TargetTime.date(dayOffset: offset, minutes: 0, now: now) else { return .unusable }
         let time = start.addingTimeInterval(Double(clock?.minutes ?? TargetTime.defaultMinutes) * 60)
-        if time <= now { return clock?.isExact == true ? .unusable : .now }
+        if time <= now {
+            // 「今」と読み替えてよいのは「今日のランチ」「今夜」のように今日と書いてあるときだけ。曜日や日付は次の週のつもりかもしれない
+            let saysToday = ["今日", "きょう", "今夜"].contains(where: text.contains)
+            return saysToday && clock?.isExact != true ? .now : .unusable
+        }
         return TargetTime.selection(of: time, now: now) == nil ? .unusable : .time(time)
     }
 
@@ -272,6 +276,9 @@ struct SentenceQuery: Equatable {
             return hit.map { .offset($0.offset) } ?? .unusable
         }
 
+        // どの日か決められない言葉。黙って近い日に読み替えない（「来月の5日」を今月の5日と読まないよう、日付より先に見る）
+        if ["再来週", "来月", "再来月", "正月", "祝日", "連休", "年末", "年始", "平日", "休日", "次の次"].contains(where: text.contains) { return .unusable }
+
         // 日付
         if let value = matches(#"(?<![0-9])([0-9]{1,2})(?:月|/)([0-9]{1,2})(?![0-9:時])"#), value.count == 2 {
             return reading(month: value[0], day: value[1])
@@ -288,9 +295,6 @@ struct SentenceQuery: Equatable {
         if text.contains("明後日") || text.contains("あさって") { return .offset(2) }
         if text.contains("明日") || text.contains("あした") { return .offset(1) }
         if text.contains("今日") || text.contains("きょう") || text.contains("今夜") { return .offset(0) }
-
-        // どの日か決められない言葉。黙って近い日に読み替えない
-        if ["再来週", "来月", "再来月", "正月", "祝日", "連休", "年末", "年始"].contains(where: text.contains) { return .unusable }
 
         let isNextWeek = text.contains("来週")
         let weekdays = ["月", "火", "水", "木", "金", "土", "日"]

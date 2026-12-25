@@ -97,7 +97,7 @@ final class SentenceQueryTests: XCTestCase {
         XCTAssertEqual(parse("3日後 渋谷").targetTime, date(28, 12))
         // 金曜から見た来週の月曜は3日後、来週の土曜は8日後（選べる7日間の外）
         XCTAssertEqual(parse("来週の月曜14時 渋谷").targetTime, date(28, 14))
-        for text in ["来週の土曜14時 渋谷", "来週末 渋谷", "来週 渋谷", "1月2日の14時 渋谷", "元日のランチ 渋谷", "2月30日 渋谷", "再来週の月曜 渋谷", "正月 渋谷"] {
+        for text in ["来週の土曜14時 渋谷", "来週末 渋谷", "来週 渋谷", "1月2日の14時 渋谷", "元日のランチ 渋谷", "2月30日 渋谷", "再来週の月曜 渋谷", "正月 渋谷", "来月の31日 渋谷", "平日のランチ 渋谷", "休日のランチ 渋谷"] {
             let query = parse(text)
             XCTAssertNil(query.targetTime, text)
             XCTAssertTrue(query.hasUnusableTime, text)
@@ -111,6 +111,7 @@ final class SentenceQueryTests: XCTestCase {
         let saturdayEvening = date(26, 18)
         XCTAssertTrue(parse("土曜の14時 渋谷", now: saturdayEvening).hasUnusableTime)
         XCTAssertTrue(parse("今日の9時 渋谷").hasUnusableTime)
+        XCTAssertTrue(parse("土曜のランチ 渋谷", now: saturdayEvening).hasUnusableTime, "曜日は「今」に読み替えない")
         for text in ["今日のランチ 渋谷", "今夜 渋谷"] {
             let query = parse(text, now: date(25, 19))
             XCTAssertNil(query.targetTime, text)
