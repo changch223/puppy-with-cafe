@@ -40,11 +40,33 @@ def groups():
 def seat(cafe):
     """席の答え。値が無いものは「条件を確認」にとどめる"""
     amenities = cafe.get("dog_amenities") or {}
+    notes = []
     if amenities.get("indoor") is True:
-        return "店内OK" + ("・テラスOK" if amenities.get("terrace") is True else "")
-    if amenities.get("terrace") is True:
-        return "テラスOK（店内は不可）" if amenities.get("indoor") is False else "テラスOK"
-    return "条件を確認"
+        answer = "店内OK" + ("・テラスOK" if amenities.get("terrace") is True else "")
+    elif amenities.get("terrace") is True:
+        answer = "テラスOK"
+        if amenities.get("indoor") is False:
+            notes.append("店内は不可")
+    else:
+        return "条件を確認"
+    if cafe["dog_policy_status"] == "conditional" or size_notes(cafe):
+        notes.append("条件あり")
+    return answer + (f"（{'・'.join(notes)}）" if notes else "")
+
+
+SIZES = {"small": "小型犬まで", "medium": "中型犬まで"}
+
+
+def size_notes(cafe):
+    """犬の大きさの制限。データにあるものは必ず出す"""
+    amenities = cafe.get("dog_amenities") or {}
+    notes = [cafe["dog_size_limit"]] if cafe.get("dog_size_limit") else []
+    for key, seat_name in (("size_max_indoor", "店内"), ("size_max_terrace", "テラス")):
+        if amenities.get(key) in SIZES:
+            notes.append(f"{seat_name}は{SIZES[amenities[key]]}")
+    if amenities.get("large_dogs") is False:
+        notes.append("大型犬は不可")
+    return notes
 
 
 def page(title, description, path, body):
@@ -76,6 +98,8 @@ def shop(cafe):
     lines = [f'<div class="shop"><h3>{e(cafe["name"])}</h3>', f'<p class="ans">{seat(cafe)}</p>']
     if cafe.get("dog_policy_condition"):
         lines.append(f'<p>{e(cafe["dog_policy_condition"])}</p>')
+    if size_notes(cafe):
+        lines.append(f'<p>犬の大きさ: {e("／".join(size_notes(cafe)))}</p>')
     if cafe.get("address"):
         lines.append(f'<p class="sub">{e(cafe["address"])}</p>')
     if cafe.get("hours_text"):

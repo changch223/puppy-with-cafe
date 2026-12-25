@@ -192,7 +192,7 @@ struct RootView: View {
         .alert(String(localized: "このお店は今は載っていません"), isPresented: $showMissingCafe) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("閉店したか、掲載を終えた可能性があります。")
+            Text("閉店や休業、または掲載を終えた可能性があります。")
         }
         .task {
             // ローカルのデータで即表示 → 裏でリモート更新（stale-while-revalidate）
@@ -299,7 +299,7 @@ struct RootView: View {
             selectedMapItem = nil
             let areas = SearchSuggestion.buildIndex(cafes: cafes, presets: ManualArea.tokyoPresets)
             let query = SentenceQuery.parse(text, areas: areas, dog: dogStore.profile, now: Date())
-            guard query.outsideTokyoName == nil, query.clueCount > 0 else {
+            guard query.canApplyDirectly else {
                 searchRequest = text
                 return
             }

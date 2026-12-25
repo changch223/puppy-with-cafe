@@ -11,6 +11,7 @@ struct CafeDetailView: View {
     private let dependencies: AppDependencies
     @Environment(\.openURL) private var openURL
     @State private var showReport = false
+    @State private var keepsVisitCard = false
     @State private var showEvidence = false
     @State private var safariItem: CafeDetailSafariItem?
     // 経路チューザー（S1）: 「経路」タップ時にAppleマップ/Googleマップを選ばせる
@@ -81,8 +82,10 @@ struct CafeDetailView: View {
                         onTapEvidence: { showEvidence = true }
                     )
 
-                    if savedStore.status(of: cafe.id) == .visited || !visitStore.record(for: cafe.id).isEmpty {
+                    if savedStore.status(of: cafe.id) == .visited || !visitStore.record(for: cafe.id).isEmpty || keepsVisitCard {
+                        // メモを消している途中でカードごと消えないよう、一度出したら閉じるまで残す
                         CafeDetailVisitCard(cafe: cafe, store: visitStore)
+                            .onAppear { keepsVisitCard = true }
                     }
 
                     CafeDetailHighlightTiles(highlights: CafeDetailHighlights.all(cafe: cafe, at: targetTime ?? now, isTargetTime: targetTime != nil))

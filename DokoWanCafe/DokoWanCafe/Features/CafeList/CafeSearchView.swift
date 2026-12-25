@@ -481,8 +481,10 @@ struct CafeSearchView: View {
         let names = SearchSuggestion.nearbyAreas(in: areaIndex, origin: originCoordinate, limit: 2)
             .map { SearchArea.parts(of: $0.name).first ?? $0.name.replacingOccurrences(of: "駅周辺", with: "") }
         guard let first = names.first else { return [] }
+        // 土曜は「土曜の14時」がもう過ぎていることがあるので、日曜の例にする
+        let isSaturday = TargetTime.weekdayName(of: Date()) == TargetTime.weekdayName(of: Date(timeIntervalSince1970: 2 * 86_400))
         return [
-            String(localized: "土曜の14時、\(first)でテラス"),
+            isSaturday ? String(localized: "日曜の14時、\(first)でテラス") : String(localized: "土曜の14時、\(first)でテラス"),
             String(localized: "明日のお昼、\(names.last ?? first)で店内"),
         ]
     }
@@ -496,6 +498,12 @@ struct CafeSearchView: View {
         }
         if let size = sentence.unusedDogSize {
             notes.append(String(localized: "「\(size.displayName)」は、うちの子に設定すると絞り込めます"))
+        }
+        if sentence.needsDogProfile {
+            notes.append(String(localized: "「うちの子OK」は、うちの子を設定すると絞り込めます"))
+        }
+        if sentence.hasUnusableTime {
+            notes.append(String(localized: "日時は使えませんでした。今日から1週間の、これからの時刻を「いつ行く？」で選べます"))
         }
         let subtitle = notes.isEmpty ? String(localized: "この条件で地図に出します") : notes.joined(separator: "\n")
         return SuggestionRow(

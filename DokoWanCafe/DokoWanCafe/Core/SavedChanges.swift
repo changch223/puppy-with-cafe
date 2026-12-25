@@ -30,13 +30,15 @@ struct SavedCafeChange: Equatable, Identifiable, Sendable {
     enum Kind: Equatable, Sendable {
         case closed
         case removed
+        case reopened
         case dogPolicy
         case hours
 
         var text: String {
             switch self {
-            case .closed: return String(localized: "閉店したお店です")
+            case .closed: return String(localized: "閉店または休業のため、今は載せていません")
             case .removed: return String(localized: "掲載を終えました")
+            case .reopened: return String(localized: "掲載を再開しました")
             case .dogPolicy: return String(localized: "犬の入店の情報が変わりました")
             case .hours: return String(localized: "営業時間の情報が変わりました")
             }
@@ -62,12 +64,14 @@ enum SavedChanges {
         guard !cafes.isEmpty else { return [] }
         let current = Dictionary(cafes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return savedIDs.compactMap { id -> SavedCafeChange? in
-            guard let before = baseline[id], !before.isClosed else { return nil }
+            guard let before = baseline[id] else { return nil }
             guard let cafe = current[id] else {
-                return SavedCafeChange(id: id, name: before.name, kinds: [.removed])
+                return before.isClosed ? nil : SavedCafeChange(id: id, name: before.name, kinds: [.removed])
             }
             let after = SavedCafeSnapshot(cafe: cafe)
-            if after.isClosed { return SavedCafeChange(id: id, name: cafe.name, kinds: [.closed]) }
+            // is_closed には一時休業の店も入るので、「閉店」と言い切らない
+            if after.isClosed { return before.isClosed ? nil : SavedCafeChange(id: id, name: cafe.name, kinds: [.closed]) }
+            if before.isClosed { return SavedCafeChange(id: id, name: cafe.name, kinds: [.reopened]) }
             var kinds: [SavedCafeChange.Kind] = []
             if (before.status, before.condition, before.sizeLimit) != (after.status, after.condition, after.sizeLimit)
                 || before.amenities != after.amenities {

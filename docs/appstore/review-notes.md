@@ -12,7 +12,7 @@ Thank you for reviewing Puppy With Cafe (version 2.0).
 - One-sentence search: tap the search bar and type e.g. "土曜の14時、渋谷でテラス" (Saturday 14:00, Shibuya, terrace). It is read by an on-device dictionary; on iOS 26 with Apple Intelligence a button can use Apple's on-device model. The text is not sent to any AI service, and the AI only fills search filters; it never writes cafe information.
 - Optional dog name and photo (system picker; on device).
 - Visit notes on the cafe detail ("入れた" got in / "断られた" refused, memo), on device. "Report by mail" only opens a draft.
-- Notices when a saved cafe closes or its information changes; Home Screen widget; Siri/Shortcuts; Spotlight.
+- Notices when a saved cafe closes (or pauses) or its information changes; Home Screen widget; Siri/Shortcuts; Spotlight.
 - Ads: Google AdMob banners, labelled "広告", at the bottom of the cafe detail and in the "保存" tab. Non-personalized requests only; no ATT prompt because we do not track and the IDFA is not used; the SDK's location collection is turned off.
 
 [Purpose and audience]

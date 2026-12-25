@@ -135,6 +135,13 @@ final class Version2Tests: XCTestCase {
         store.acknowledge()
         store.update(savedIDs: ids, cafes: [closed, other])
         XCTAssertTrue(store.changes.isEmpty)
+        // 休業から戻った店も知らせ、そのあとの変化も見る
+        store.update(savedIDs: ids, cafes: [closing, other])
+        XCTAssertEqual(store.changes.map(\.kinds), [[.reopened]])
+        XCTAssertTrue(store.changes.allSatisfy(\.canOpen))
+        store.acknowledge()
+        store.update(savedIDs: ids, cafes: [closed, other])
+        XCTAssertEqual(store.changes.map(\.kinds), [[.closed]])
     }
 
     func test_データが空のときは掲載終了と言わない() {

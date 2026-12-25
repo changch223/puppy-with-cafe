@@ -32,7 +32,7 @@ final class SentenceQueryTests: XCTestCase {
         XCTAssertEqual(query.targetTime, date(26, 14))
         XCTAssertEqual(query.conditions, [.terrace])
         XCTAssertTrue(query.isUseful)
-        XCTAssertEqual(query.labels, ["中目黒の周り", "土 14:00", "テラス席OK"])
+        XCTAssertEqual(query.labels, ["中目黒の周り", "12/26 土 14:00", "テラス席OK"])
     }
 
     func test_長い地名と部分の地名() {
@@ -76,6 +76,65 @@ final class SentenceQueryTests: XCTestCase {
         XCTAssertEqual(parse("金曜 渋谷").targetTime, date(25, 12))
         XCTAssertEqual(parse("15時 渋谷").targetTime, date(25, 15))
         XCTAssertEqual(parse("9時 渋谷").targetTime, date(26, 9), "今日の9時は過ぎているので明日")
+    }
+
+    func test_午後と夕方は夜の時刻も午後に読む() {
+        XCTAssertEqual(parse("土曜の午後7時、渋谷").targetTime, date(26, 19))
+        XCTAssertEqual(parse("土曜の午後8時半、渋谷").targetTime, date(26, 20, 30))
+        XCTAssertEqual(parse("明日の夕方7時、渋谷").targetTime, date(26, 19))
+        XCTAssertEqual(parse("土曜の午後11時、渋谷").targetTime, date(26, 23))
+        XCTAssertEqual(parse("土曜の午後12時、渋谷").targetTime, date(26, 12))
+        XCTAssertEqual(parse("土曜の昼11時、渋谷").targetTime, date(26, 11))
+        XCTAssertEqual(parse("土曜の昼1時、渋谷").targetTime, date(26, 13))
+        XCTAssertEqual(parse("土曜の午前11時、渋谷").targetTime, date(26, 11))
+    }
+
+    func test_日付と来週() {
+        XCTAssertEqual(parse("12月31日の14時 渋谷").targetTime, date(31, 14))
+        XCTAssertEqual(parse("12/27 14:30 渋谷").targetTime, date(27, 14, 30))
+        XCTAssertEqual(parse("31日の14時 渋谷").targetTime, date(31, 14))
+        XCTAssertEqual(parse("大晦日の昼 渋谷").targetTime, date(31, 12))
+        XCTAssertEqual(parse("3日後 渋谷").targetTime, date(28, 12))
+        // 金曜から見た来週の月曜は3日後、来週の土曜は8日後（選べる7日間の外）
+        XCTAssertEqual(parse("来週の月曜14時 渋谷").targetTime, date(28, 14))
+        for text in ["来週の土曜14時 渋谷", "来週末 渋谷", "来週 渋谷", "1月2日の14時 渋谷", "元日のランチ 渋谷", "2月30日 渋谷", "再来週の月曜 渋谷", "正月 渋谷"] {
+            let query = parse(text)
+            XCTAssertNil(query.targetTime, text)
+            XCTAssertTrue(query.hasUnusableTime, text)
+            XCTAssertTrue(query.isUseful, text)
+            XCTAssertFalse(query.canApplyDirectly, text)
+        }
+        XCTAssertEqual(parse("元日のランチ 渋谷", now: date(28, 10)).targetTime, Self.date(2027, 1, 1, 12, 0))
+    }
+
+    func test_過ぎた時刻は選ばない() {
+        let saturdayEvening = date(26, 18)
+        XCTAssertTrue(parse("土曜の14時 渋谷", now: saturdayEvening).hasUnusableTime)
+        XCTAssertTrue(parse("今日の9時 渋谷").hasUnusableTime)
+        for text in ["今日のランチ 渋谷", "今夜 渋谷"] {
+            let query = parse(text, now: date(25, 19))
+            XCTAssertNil(query.targetTime, text)
+            XCTAssertEqual(query.conditions, [.openNow], text)
+            XCTAssertFalse(query.hasUnusableTime, text)
+        }
+        XCTAssertNil(parse("明後日の深夜1時 渋谷", now: date(25, 10)).targetTime.flatMap { $0 <= date(25, 10) ? $0 : nil })
+    }
+
+    func test_そのまま検索してよいのは全部読めたときだけ() {
+        XCTAssertTrue(parse("中目黒で土曜14時、テラス").canApplyDirectly)
+        XCTAssertFalse(parse("中目黒で小型犬OK").canApplyDirectly)
+        XCTAssertTrue(parse("中目黒で小型犬OK").isUseful)
+        XCTAssertFalse(parse("中目黒でうちの子OK").canApplyDirectly)
+        XCTAssertFalse(parse("土曜14時、テラス").canApplyDirectly)
+        XCTAssertEqual(parse("長野で土曜14時、テラス").outsideTokyoName, "長野")
+    }
+
+    func test_別名と東京を付けた地名() {
+        let marunouchi = SearchArea(name: "丸の内・神田", latitude: 35.68, longitude: 139.76, count: 5, keys: ["丸の内・神田", "丸の内", "神田", "東京駅周辺"])
+        let query = SentenceQuery.parse("東京駅で土曜14時", areas: [marunouchi], dog: nil, now: now)
+        XCTAssertEqual(query.area?.name, "丸の内・神田")
+        XCTAssertNil(SentenceQuery.parse("東京でテラス", areas: [marunouchi], dog: nil, now: now).area)
+        XCTAssertEqual(parse("東京渋谷でテラス").area?.name, "渋谷")
     }
 
     func test_打ち消された条件は入れない() {
