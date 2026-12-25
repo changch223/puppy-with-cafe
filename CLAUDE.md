@@ -6,7 +6,7 @@
 
 **製品名（表示名）: 「Puppy With Cafe」**（2026-07-05 決定）。リポジトリ・Xcodeターゲット等のコードネームは DokoWanCafe のまま（表示名は `INFOPLIST_KEY_CFBundleDisplayName` で設定）。
 
-**GitHub**: https://github.com/changch223/puppy-with-cafe （public）。**データ配信**: GitHub Pages `https://changch223.github.io/puppy-with-cafe/data/cafes.json`（`AppEnvironment.defaultCafesDataURL` に設定済み・E2E確認済み）。プライバシーポリシー: 同 `docs/privacy.html`。データ反映＝`export_cafes.py` 実行 → commit → **push**（pushで配信される）。
+**GitHub**: https://github.com/changch223/puppy-with-cafe （public）。**データ配信**: GitHub Pages `https://changch223.github.io/puppy-with-cafe/data/cafes.json`（`AppEnvironment.defaultCafesDataURL` に設定済み・E2E確認済み）。プライバシーポリシー: 同 `docs/privacy.html`。データ反映＝`export_cafes.py` 実行 → `build_area_pages.py` 実行（エリア別の紹介ページ） → commit → **push**（pushで配信される）。
 
 ## データ調査（database構築）
 - カフェ調査の引き継ぎブリーフ: **`research-agent/README.md`**（収集項目・絶対ルール・手順のすべて）＋ `research-agent/progress.md`（エリア別進捗）
@@ -27,6 +27,7 @@
 - 店の詳細（`Features/CafeDetail/`）は先頭に**答えのカード**（`Core/CafeDetailAnswer.swift`）と根拠の1行。根拠をタップすると参考記事の**根拠のシート**。
 - 「いつ行く？」（`Features/Map/PlanTimeSheet.swift`・`Core/TargetTime.swift`）で日時を選ぶと、その時刻に営業中の店だけを表示。決めた時刻は保存しない。
 - 「うちの子」（`Core/DogProfile.swift`・`Core/DogFit.swift`・`Services/DogProfileStore.swift`）: 大きさ・過ごし方を端末内（UserDefaults）にだけ保存し、席（店内・テラス）ごとに入れるかを判定する。**データに明記された事実だけで判定し、推測で「うちの子OK」と言わない（原則I）。**
+- **v2.0**: ひとことで探す・犬の名前と写真・自分の記録・保存した店の変化・ウィジェット・Siri/Spotlight・広告（AdMob）。中身と主要ファイルは `HANDOFF.md` §2。**広告は憲章 原則III の決まり（「広告」と明示・地図と一覧に混ぜない・現在地や犬の情報を渡さない・ATT なし）に従う。**
 - 主要ファイルの一覧と全体像は `HANDOFF.md` §2.5。旧「右上のアイコン」「お気に入り」「AreaPickerView」は上記に置き換わった（お気に入りは「行きたい」へ移行）。
 
 ## 技術スタック（plan.md 準拠）

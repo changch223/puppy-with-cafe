@@ -27,6 +27,8 @@ xcuserdata/
 .build/
 .swiftpm/
 Package.resolved
+# アプリのライブラリの版は固定する（広告SDKと依存の版を、どの Mac でも同じにする）
+!DokoWanCafe/DokoWanCafe.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 # --- CocoaPods / Carthage (使う場合) ---
 Pods/

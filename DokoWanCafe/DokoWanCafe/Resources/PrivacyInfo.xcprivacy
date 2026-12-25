@@ -2,7 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- 憲章 原則III: プライバシー・バイ・デザイン。位置情報は端末内の周辺検索のみに使用し、端末外へ送信・保存・トラッキングしない（Apple 定義の「収集」に該当しない） -->
+	<!-- 憲章 原則III: プライバシー・バイ・デザイン。位置情報は端末内の周辺検索のみに使用し、端末外へ送信・保存・トラッキングしない（Apple 定義の「収集」に該当しない）。
+	     ここはアプリ自身の申告。広告SDK（Google Mobile Ads）が集める情報は SDK 同梱の PrivacyInfo.xcprivacy にあり、App Store Connect の回答は両方を合わせる（docs/appstore/app-privacy.md） -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>
