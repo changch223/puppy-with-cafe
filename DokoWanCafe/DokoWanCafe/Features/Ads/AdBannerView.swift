@@ -10,6 +10,13 @@ struct AdBannerSection: View {
     @State private var width: CGFloat = 0
 
     var body: some View {
+        // 起動を遅くせず、広告枠のない画面だけ使う人には広告の通信を起こさないよう、枠が出るときに初めて SDK を始める
+        content
+            .background { Color.clear.task { await ads.startIfAllowed() } }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if let unitID = ads.bannerUnitID {
             VStack(alignment: .leading, spacing: 4) {
                 if bannerSize.height > 0 {
@@ -26,10 +33,20 @@ struct AdBannerSection: View {
                             .onChange(of: proxy.size.width) { _, new in width = new }
                     })
                 if width > 0 {
-                    AdBanner(unitID: unitID, width: width, size: $bannerSize)
-                        .frame(width: bannerSize.height > 0 ? bannerSize.width : width, height: max(bannerSize.height, 1))
+                    // 広告の表示部は読み込む前から本来の大きさを持たせ（小さいと配信が失敗する）、場所だけは読み込めてから取る
+                    Color.clear
                         .frame(maxWidth: .infinity)
-                        .opacity(bannerSize.height > 0 ? 1 : 0)
+                        .frame(height: bannerSize.height)
+                        .overlay(alignment: .top) {
+                            AdBanner(unitID: unitID, width: width, size: $bannerSize)
+                                .frame(
+                                    width: bannerSize.height > 0 ? bannerSize.width : width,
+                                    height: bannerSize.height > 0 ? bannerSize.height : AdBanner.maxHeight
+                                )
+                                .opacity(bannerSize.height > 0 ? 1 : 0)
+                                .allowsHitTesting(bannerSize.height > 0)
+                                .accessibilityHidden(bannerSize.height == 0)
+                        }
                 }
             }
             .padding(bannerSize.height > 0 ? 8 : 0)
@@ -39,6 +56,8 @@ struct AdBannerSection: View {
                 }
             }
             .accessibilityElement(children: .contain)
+        } else {
+            Color.clear.frame(height: 0)
         }
     }
 }
@@ -70,10 +89,12 @@ private struct AdBanner: UIViewRepresentable {
         init(size: Binding<CGSize>) { _size = size }
 
         func bannerViewDidReceiveAd(_ bannerView: BannerView) {
+            AdsManager.logger.notice("banner loaded \(bannerView.adSize.size.height)")
             size = bannerView.adSize.size
         }
 
         func bannerView(_ bannerView: BannerView, didFailToReceiveAdWithError error: Error) {
+            AdsManager.logger.notice("banner failed: \(error.localizedDescription, privacy: .public)")
             size = .zero
         }
     }

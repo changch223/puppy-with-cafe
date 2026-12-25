@@ -69,6 +69,8 @@ struct SavedView: View {
             }
             AdBannerSection()
                 .padding(.horizontal, 16)
+                // タブバーを押すときに広告へ触れないよう間を空ける
+                .padding(.bottom, 16)
         }
         .navigationTitle(String(localized: "保存"))
         .navigationBarTitleDisplayMode(.inline)

@@ -149,7 +149,7 @@ struct CafeSearchView: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField(String(localized: "店名・駅・「土曜14時 渋谷 テラス」"), text: $query)
+            TextField(String(localized: "店名・駅・ひとことで"), text: $query)
                 .focused($isFocused)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -185,6 +185,23 @@ struct CafeSearchView: View {
                 Label(String(localized: "現在地の周りで探す"), systemImage: "location.fill")
                     .foregroundStyle(Color.brand)
                     .frame(minHeight: 44, alignment: .leading)
+            }
+        }
+
+        if !sentenceExamples.isEmpty {
+            Section {
+                ForEach(sentenceExamples, id: \.self) { example in
+                    Button {
+                        query = example
+                    } label: {
+                        Label(example, systemImage: "text.magnifyingglass")
+                            .foregroundStyle(Color.primary)
+                            .frame(minHeight: 44, alignment: .leading)
+                    }
+                    .accessibilityHint(Text("この文を検索欄に入れます"))
+                }
+            } header: {
+                Text("ひとことで探す（例）")
             }
         }
 
@@ -458,6 +475,17 @@ struct CafeSearchView: View {
     }
 
     // MARK: - ひとことで探す
+
+    /// 押すと検索欄に入る例。場所は近くのエリアの名前を使う
+    private var sentenceExamples: [String] {
+        let names = SearchSuggestion.nearbyAreas(in: areaIndex, origin: originCoordinate, limit: 2)
+            .map { SearchArea.parts(of: $0.name).first ?? $0.name.replacingOccurrences(of: "駅周辺", with: "") }
+        guard let first = names.first else { return [] }
+        return [
+            String(localized: "土曜の14時、\(first)でテラス"),
+            String(localized: "明日のお昼、\(names.last ?? first)で店内"),
+        ]
+    }
 
     private func sentenceRow(_ sentence: SentenceQuery, isAI: Bool) -> some View {
         let title = sentence.labels.joined(separator: " · ")

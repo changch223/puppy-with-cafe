@@ -1,4 +1,5 @@
 import GoogleMobileAds
+import os
 import StoreKit
 import SwiftUI
 
@@ -13,6 +14,8 @@ final class AdsManager: ObservableObject {
     /// 広告枠のID。nil の間は広告枠を出さない
     @Published private(set) var bannerUnitID: String?
     private var didStart = false
+    /// 広告の読み込みの記録（端末のログだけ）
+    nonisolated static let logger = Logger(subsystem: "com.dokowancafe.app", category: "ads")
 
     func startIfAllowed() async {
         guard !didStart else { return }
@@ -39,7 +42,10 @@ final class AdsManager: ObservableObject {
         if let forcedStorefront { storefront = forcedStorefront } else { storefront = await Storefront.current?.countryCode }
         guard !didStart, AdsPolicy.isAllowed(
             ids: ids, isDebugBuild: isDebugBuild, storefront: storefront, timeZoneID: TimeZone.current.identifier
-        ) else { return }
+        ) else {
+            Self.logger.notice("ads not allowed: storefront=\(storefront ?? "nil", privacy: .public)")
+            return
+        }
         didStart = true
 
         let configuration = MobileAds.shared.requestConfiguration
@@ -50,6 +56,7 @@ final class AdsManager: ObservableObject {
         await withCheckedContinuation { continuation in
             MobileAds.shared.start { _ in continuation.resume() }
         }
+        Self.logger.notice("ads started")
         bannerUnitID = ids.bannerUnit
     }
 

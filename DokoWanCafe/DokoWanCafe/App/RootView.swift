@@ -178,7 +178,6 @@ struct RootView: View {
             }
             if onboardingPending && attempts >= OnboardingGate.maxRetries { onboardingPending = false }
         }
-        .task { await dependencies.ads.startIfAllowed() }
         // 全データが変わったとき: 保存した店の変化・ウィジェット・Spotlight の索引を合わせ、待っていた行き先を開く
         .onChange(of: searchViewModel.allLoadedCafes) { _, cafes in
             syncSaved()

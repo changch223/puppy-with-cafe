@@ -5,6 +5,15 @@ import SwiftUI
 struct DokoWanCafeApp: App {
     @StateObject private var dependencies = AppDependencies()
 
+    init() {
+        #if DEBUG
+        // 画面の確認・撮影用: 起動時の行き先を環境変数で渡す（例 OPEN_ROUTE=puppywithcafe://saved）
+        if let raw = ProcessInfo.processInfo.environment["OPEN_ROUTE"], let url = URL(string: raw) {
+            AppRouter.shared.pending = AppRoute(url: url)
+        }
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView(dependencies: dependencies)
