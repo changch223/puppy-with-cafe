@@ -191,14 +191,14 @@ extension DogFit.Result {
 
     /// 行・カードに灰色で出す注記（「うちの子は不可（店内は中型犬まで）」）。入れない店でなければ nil
     var rowNote: String? {
-        reasonText.map { String(localized: "うちの子は不可（\($0)）") }
+        reasonText.map { String(localized: "\(dog.callName)は不可（\($0)）") }
     }
 
     /// 詳細の答えのカードの上の1行（「うちの子（小型犬）は：店内で過ごせます」）
     /// 犬同伴が条件つき（conditional）の店で入れると言うときは「（条件あり）」を添える（無条件に見せない）。
     var detailLine: String {
         let name = dog.size.displayName
-        let line = String(localized: "うちの子（\(name)）は：\(detailBody)")
+        let line = String(localized: "\(dog.callName)（\(name)）は：\(detailBody)")
         guard overall == .fits, isConditional else { return line }
         // 末尾がすでに括弧（「（店内は不可）」）なら、その中にまとめる（「（店内は不可・条件あり）」）
         if line.hasSuffix("）") {

@@ -64,15 +64,31 @@ enum DogStyle: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// うちの子の設定（端末内のみ・名前などの個人情報は持たない, 憲章 原則III）。
+/// うちの子の設定（端末内のみ。名前は任意で、外へ送らない, 憲章 原則III）。写真は `DogPhotoStore` がファイルで持つ。
 struct DogProfile: Codable, Equatable, Sendable {
     var size: DogSize
     var styles: Set<DogStyle>
+    /// 名前（任意）。2.0 で追加。以前の保存データには無いので nil として読む
+    private(set) var name: String?
 
-    init(size: DogSize, styles: Set<DogStyle> = []) {
+    /// 名前の最大文字数（一覧の1行に収める）
+    static let maxNameLength = 10
+
+    init(size: DogSize, styles: Set<DogStyle> = [], name: String? = nil) {
         self.size = size
         self.styles = styles
+        self.name = Self.normalizedName(name)
     }
+
+    /// 前後の空白と改行を除き、長すぎる分を切る。空なら nil
+    static func normalizedName(_ raw: String?) -> String? {
+        let joined = (raw ?? "").components(separatedBy: .newlines).joined(separator: " ")
+        let trimmed = joined.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(maxNameLength))
+    }
+
+    /// 文の主語に使う呼び名。名前があれば名前、なければ「うちの子」
+    var callName: String { name ?? String(localized: "うちの子") }
 
     /// 並びを固定した過ごし方（床→カート・キャリー→抱っこ）
     var orderedStyles: [DogStyle] {

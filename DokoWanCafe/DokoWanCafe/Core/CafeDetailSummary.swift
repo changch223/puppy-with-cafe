@@ -326,7 +326,7 @@ enum CafeDetailShare {
         URL(string: "https://www.google.com/maps/search/?api=1&query=\(cafe.latitude),\(cafe.longitude)")
     }
 
-    /// 共有する文: 店名・住所・Google マップURL・「Puppy With Cafe で見つけました」
+    /// 共有する文: 店名・住所・Google マップURL・「Puppy With Cafe で見つけました」・App Store の URL
     static func message(for cafe: Cafe) -> String {
         var lines = [cafe.name]
         if let address = cafe.address?.trimmingCharacters(in: .whitespacesAndNewlines), !address.isEmpty {
@@ -336,6 +336,7 @@ enum CafeDetailShare {
             lines.append(url.absoluteString)
         }
         lines.append(String(localized: "Puppy With Cafe で見つけました"))
+        lines.append(AppEnvironment.appStoreURL.absoluteString)
         return lines.joined(separator: "\n")
     }
 }

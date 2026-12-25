@@ -16,6 +16,12 @@ enum AppEnvironment {
     /// サポート（GitHub Pages）
     static let supportURL = URL(string: "https://changch223.github.io/puppy-with-cafe/docs/support.html")!
 
+    /// App Store のアプリのページ（共有の文に添える）
+    static let appStoreURL = URL(string: "https://apps.apple.com/jp/app/id6834169250")!
+
+    /// 問い合わせ・情報の誤りの連絡先（サポートページに公開しているもの）
+    static let supportEmail = "irairappo@gmail.com"
+
     /// デジタル庁「アドレス・ベース・レジストリ」の公共データ利用規約（出典クレジットのリンク先）
     static let addressBaseRegistryTermsURL = URL(string: "https://www.digital.go.jp/policies/base_registry_address_tos")!
 

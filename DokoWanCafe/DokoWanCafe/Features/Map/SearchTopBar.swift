@@ -7,6 +7,7 @@ import SwiftUI
 struct HomeSearchBar: View {
     /// うちの子の設定（未設定は nil）
     var dog: DogProfile?
+    var dogPhoto: UIImage?
     /// 起点が現在地以外のときの「◯◯の周り」（現在地は nil）
     var originLabel: String?
     let onTapSearch: () -> Void
@@ -59,9 +60,15 @@ struct HomeSearchBar: View {
             }
 
             Button(action: onTapMyDog) {
-                Image(systemName: "dog.fill")
-                    .font(.body)
-                    .foregroundStyle(Color.brand)
+                Group {
+                    if let dogPhoto {
+                        DogAvatarView(image: dogPhoto, size: 34)
+                    } else {
+                        Image(systemName: "dog.fill")
+                            .font(.body)
+                            .foregroundStyle(Color.brand)
+                    }
+                }
                     .frame(width: 44, height: 44)
                     .overlay(alignment: .topTrailing) {
                         if let dog {

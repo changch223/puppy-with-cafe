@@ -2,6 +2,19 @@
 
 凡例: 【本人】= 本人にしかできない作業 / 【AI】= Claude に頼める作業
 
+## v2.0 の提出（2026-12-25 時点・今はここだけ見ればよい）
+
+1. 【本人】AdMob（https://admob.google.com）で iOS アプリ「Puppy With Cafe」を追加し、バナーの広告ユニットを1つ作る。**アプリID（`~` 入り）と広告ユニットID（`/` 入り）**を Claude に渡す。
+2. 【AI】`project.pbxproj` の Release の `ADMOB_APP_ID`・`ADMOB_BANNER_UNIT_ID` に入れて Archive → `tools/check_release.sh <.app>` が全部 OK → アップロード。
+3. 【本人】App Store Connect で 2.0 の版を作り、`store-listing.md`（名前・サブタイトル・説明・キーワード・What's New）、`screenshots/` の画像、`review-notes.md` の英語メモを入れる。
+4. 【本人】App Privacy を `app-privacy.md` §1 の表に変える。年齢区分の「広告」を「はい」に変える。
+5. 【本人】TestFlight で一度動かし、2.0 のビルドを選んで審査へ提出する。
+6. 公開後: AdMob の画面でアプリと App Store の掲載を結びつける（`app-ads.txt` は公開済み）。広告が出るまで数日かかることがある。**自分の広告は押さない**（規約違反になる）。
+
+---
+
+以下は v1.0 のときの記録。
+
 ## 残っている作業（2026-11-13 時点）
 
 アプリ側の準備は終わっている（体験見直し 第1弾まで main に反映・XCTest 704件 成功・Release 構成の実機向けビルド成功・ストア用の画面写真5枚を `docs/appstore/screenshots/` に用意・公開ページ（紹介・サポート・プライバシーポリシー）が開ける・`cafes.json` の検証 OK）。残りは本人の作業だけ:
