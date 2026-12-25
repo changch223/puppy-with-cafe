@@ -4,11 +4,11 @@
 
 ## v2.0 の提出（2026-12-25 時点・今はここだけ見ればよい）
 
-1. 【本人】AdMob（https://admob.google.com）で iOS アプリ「Puppy With Cafe」を追加し、バナーの広告ユニットを1つ作る。**アプリID（`~` 入り）と広告ユニットID（`/` 入り）**を Claude に渡す。
-2. 【AI】`project.pbxproj` の Release の `ADMOB_APP_ID`・`ADMOB_BANNER_UNIT_ID` に入れて Archive → `tools/check_release.sh <.app>` が全部 OK → アップロード。
-3. 【本人】App Store Connect で 2.0 の版を作り、`store-listing.md`（名前・サブタイトル・説明・キーワード・What's New）、`screenshots/` の画像、`review-notes.md` の英語メモを入れる。
-4. 【本人】App Privacy を `app-privacy.md` §1 の表に変える。年齢区分の「広告」を「はい」に変える。
-5. 【本人】TestFlight で一度動かし、2.0 のビルドを選んで審査へ提出する。
+1. 済: AdMob に「Puppy With Cafe」とバナー広告ユニット `banner_inline` を作成し、本番IDを Release に設定（2026-12-25。AdMob の審査は通常2〜3日）。
+2. 済: PR #69 をマージ。XCTest 791件成功。書き出した .ipa で `tools/check_release.sh` が全項目 OK。ビルド 2.0.0（3）を App Store Connect へアップロード。
+3. App Store Connect で 2.0.0 の版を作り、`store-listing.md`（名前・サブタイトル・説明・キーワード・プロモーションテキスト・What's New）、`screenshots/` の画像、`review-notes.md` の英語メモを入れる。サインインは【本人】。
+4. App Privacy を `app-privacy.md` §1 の表に変える。年齢区分の「広告」を「はい」に変える。
+5. ビルド 3 を選んで審査へ提出する。
 6. 公開後: AdMob の画面でアプリと App Store の掲載を結びつける（`app-ads.txt` は公開済み）。広告が出るまで数日かかることがある。**自分の広告は押さない**（規約違反になる）。
 
 ---
